@@ -20,4 +20,4 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Koersen ophalen
-        run: python koersen.py
+        run: python Koersen.py
