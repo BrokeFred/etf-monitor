@@ -1,0 +1,23 @@
+[
+  {
+    "id": "regel-1797680516526-49u47",
+    "name": "goud plus, bits omlaag",
+    "logic": "EN",
+    "conditions": [
+      {
+        "ticker": "AAKG.DE",
+        "indicator": "slope",
+        "period": 2,
+        "operator": ">",
+        "threshold": 0.3
+      },
+      {
+        "ticker": "BTC-USD",
+        "indicator": "momentum",
+        "period": 10,
+        "operator": "<",
+        "threshold": -4
+      }
+    ]
+  }
+]
