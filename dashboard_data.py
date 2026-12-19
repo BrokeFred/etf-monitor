@@ -1,0 +1,54 @@
+"""Maak data.json voor het openbare dashboard."""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+import numpy as np
+import yfinance as yf
+
+FONDSEN = {"Goud (futures)": "GC=F", "Bitcoin": "BTC-USD", "S&P 500 ETF": "SPY"}
+PERIODEN = (2, 5, 10, 20)
+
+def waarden(koersen, n):
+    # n = aantal intervallen; regressie gebruikt n+1 koersen.
+    if len(koersen) < n + 2:
+        return None
+    def helling(segment):
+        y = np.log(np.asarray(segment, dtype=float))
+        x = np.arange(len(y), dtype=float)
+        return float(np.polyfit(x, y, 1)[0] * 100)
+    huidig = koersen[-(n+1):]
+    vorig = koersen[-(n+2):-1]
+    mom = (huidig[-1] / huidig[0] - 1) * 100
+    vorig_mom = (vorig[-1] / vorig[0] - 1) * 100
+    s = helling(huidig)
+    return {"slope": round(s, 4), "momentum": round(float(mom), 4),
+            "slope_verandering": round(s - helling(vorig), 4),
+            "momentum_verandering": round(float(mom - vorig_mom), 4)}
+
+def main():
+    uitvoer = {"bijgewerkt_utc": datetime.now(timezone.utc).isoformat(), "fondsen": []}
+    fouten = []
+    for naam, ticker in FONDSEN.items():
+        try:
+            df = yf.Ticker(ticker).history(period="6mo", auto_adjust=True)
+            if df.empty:
+                raise ValueError("geen koersgegevens")
+            df = df.dropna(subset=["Close"])
+            koersen = [float(v) for v in df["Close"].tolist()]
+            if len(koersen) < max(PERIODEN) + 2:
+                raise ValueError("te weinig waarnemingen")
+            uitvoer["fondsen"].append({"naam": naam, "ticker": ticker,
+                "datums": [d.strftime("%Y-%m-%d") for d in df.index],
+                "koersen": [round(v, 5) for v in koersen],
+                "indicatoren": {str(n): waarden(koersen, n) for n in PERIODEN}})
+            print(f"OK: {naam} ({len(koersen)} koersen)")
+        except Exception as exc:
+            fouten.append(f"{naam}: {exc}")
+            print(f"FOUT: {naam}: {exc}")
+    if fouten:
+        raise RuntimeError("Niet alle koersen beschikbaar; bestaande data.json blijft behouden")
+    Path("data.json").write_text(json.dumps(uitvoer, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("data.json aangemaakt")
+
+if __name__ == "__main__":
+    main()
