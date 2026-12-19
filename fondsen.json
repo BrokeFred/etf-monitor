@@ -1,0 +1,18 @@
+[
+  {
+    "naam": "Goud (futures)",
+    "ticker": "GC=F"
+  },
+  {
+    "naam": "Bitcoin",
+    "ticker": "BTC-USD"
+  },
+  {
+    "naam": "S&P 500 ETF",
+    "ticker": "SPY"
+  },
+  {
+    "naam": "Genome",
+    "ticker": "AAKG"
+  }
+]
