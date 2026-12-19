@@ -1,21 +1,27 @@
 import yfinance as yf
+from indicatoren import bereken_indicatoren
 
-# Onze eerste drie instrumenten
+# Instrumenten die we volgen
 fondsen = {
     "Goud": "GC=F",
     "Bitcoin": "BTC-USD",
     "S&P 500 ETF": "SPY"
 }
 
+# Analyseperioden
+perioden = [2, 5, 10, 20]
+
 print("MARKET MONITOR")
-print("=" * 45)
+print("=" * 50)
 
 for naam, ticker in fondsen.items():
 
     print(f"\n{naam} ({ticker})")
+    print("-" * 50)
 
     try:
-        data = yf.Ticker(ticker).history(period="1mo")
+        # Historische koersen ophalen
+        data = yf.Ticker(ticker).history(period="3mo")
 
         if data.empty:
             print("Geen koersgegevens gevonden")
@@ -23,20 +29,24 @@ for naam, ticker in fondsen.items():
 
         koersen = data["Close"].dropna()
 
-        if len(koersen) < 2:
-            print("Onvoldoende koersgegevens")
-            continue
+        print(f"Laatste koers: {koersen.iloc[-1]:.2f}")
 
-        laatste = koersen.iloc[-1]
-        vorige = koersen.iloc[-2]
+        # Indicatoren per periode
+        for periode in perioden:
 
-        verandering = (laatste / vorige - 1) * 100
+            if len(koersen) < periode + 2:
+                print(f"\nPeriode {periode}: onvoldoende gegevens")
+                continue
 
-        print(f"Laatste koers: {laatste:.2f}")
-        print(f"Verandering: {verandering:+.2f}%")
-        print(f"Aantal waarnemingen: {len(koersen)}")
+            resultaat = bereken_indicatoren(
+                koersen.to_numpy(),
+                periode=periode
+            )
+
+            print(f"\nPeriode: {periode}")
+            print(resultaat)
 
     except Exception as fout:
-        print(f"Fout bij ophalen: {fout}")
+        print(f"Fout bij {naam}: {fout}")
 
-print("\nKlaar!")
+print("\nAnalyse voltooid!")
