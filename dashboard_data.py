@@ -5,7 +5,33 @@ from pathlib import Path
 import numpy as np
 import yfinance as yf
 
-FONDSEN = {"Goud (futures)": "GC=F", "Bitcoin": "BTC-USD", "S&P 500 ETF": "SPY"}
+def laad_fondsen():
+    pad = Path(__file__).with_name("fondsen.json")
+
+    with open(pad, "r", encoding="utf-8") as bestand:
+        gegevens = json.load(bestand)
+
+    if not isinstance(gegevens, list):
+        raise ValueError("fondsen.json moet een lijst bevatten")
+
+    if len(gegevens) > 20:
+        raise ValueError("Maximaal 20 fondsen toegestaan")
+
+    fondsen = {}
+
+    for fonds in gegevens:
+        naam = fonds["naam"]
+        ticker = fonds["ticker"]
+
+        if ticker in fondsen.values():
+            raise ValueError(f"Dubbele ticker: {ticker}")
+
+        fondsen[naam] = ticker
+
+    return fondsen
+
+
+FONDSEN = laad_fondsen()
 PERIODEN = (2, 5, 10, 20)
 
 def waarden(koersen, n):
