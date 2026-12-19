@@ -1,100 +1,151 @@
-"""Market Monitor: samengestelde signalen op basis van slotkoersen.
+"""Market Monitor: samengestelde signalen op echte dagelijkse koersen.
 
-Gebruik: python signalen.py --demo
-Of: python signalen.py --data koersen.json --regels regels.json
-
-Koersdata: {"GC=F": [100, 101, ...], "BTC-USD": [100, 99, ...]}
-Regels: lijst met objecten met naam, combinatie (EN/OF), voorwaarden.
-Geen netwerkverkeer of Telegram in deze module.
+Gebruik: python signalen.py
+Demo zonder internet: python signalen.py --demo
 """
 import argparse
-import json
-from pathlib import Path
+import math
+
+# Periode = aantal koersINTERVALLEN. Slope gebruikt periode + 1 koersen.
+REGELS = [
+    {
+        "naam": "Goud omhoog EN Bitcoin omlaag",
+        "logica": "EN",
+        "voorwaarden": [
+            {"ticker": "GC=F", "indicator": "slope", "periode": 2,
+             "operator": ">", "waarde": 0.5},
+            {"ticker": "BTC-USD", "indicator": "momentum", "periode": 5,
+             "operator": "<", "waarde": -3.0},
+        ],
+    },
+    {
+        "naam": "Goud OF Bitcoin: momentum draait omhoog",
+        "logica": "OF",
+        "voorwaarden": [
+            {"ticker": "GC=F", "indicator": "momentum_verandering", "periode": 5,
+             "operator": ">", "waarde": 1.0},
+            {"ticker": "BTC-USD", "indicator": "momentum_verandering", "periode": 5,
+             "operator": ">", "waarde": 3.0},
+        ],
+    },
+]
 
 
-def indicator(koersen, soort, periode):
-    """Procentuele indicator; periode is aantal intervallen (niet punten)."""
-    if not isinstance(periode, int) or isinstance(periode, bool) or periode < 1:
-        raise ValueError("periode moet een positief geheel getal zijn")
-    reeks = [float(x) for x in koersen]
-    if any(not (0 < x < float("inf")) for x in reeks):
-        raise ValueError("koersen moeten positief en eindig zijn")
-    if soort in ("momentum", "slope"):
-        if len(reeks) < periode + 1:
-            raise ValueError("onvoldoende koerspunten")
-        venster = reeks[-(periode + 1):]
-        if soort == "momentum":
-            return (venster[-1] / venster[0] - 1) * 100
-        # Lineaire regressie van procentuele koers t.o.v. eerste punt.
-        n = len(venster)
-        xgem = (n - 1) / 2
-        y = [(v / venster[0] - 1) * 100 for v in venster]
-        ygem = sum(y) / n
-        return sum((i - xgem) * (v - ygem) for i, v in enumerate(y)) / sum((i - xgem) ** 2 for i in range(n))
-    if soort in ("momentum_verandering", "slope_verandering"):
-        if len(reeks) < periode + 2:
-            raise ValueError("onvoldoende koerspunten voor verandering")
-        basis = soort.replace("_verandering", "")
-        return indicator(reeks, basis, periode) - indicator(reeks[:-1], basis, periode)
-    raise ValueError(f"onbekende indicator: {soort}")
+def slope(prijzen, periode):
+    """Lineaire regressiehelling (% van gemiddelde prijs per koersinterval)."""
+    y = prijzen[-(periode + 1):]
+    if len(y) != periode + 1 or periode < 1:
+        raise ValueError("Onvoldoende koersen voor slope")
+    xgem = periode / 2
+    ygem = sum(y) / len(y)
+    if ygem <= 0:
+        raise ValueError("Ongeldige gemiddelde koers")
+    teller = sum((i - xgem) * (v - ygem) for i, v in enumerate(y))
+    noemer = sum((i - xgem) ** 2 for i in range(len(y)))
+    return (teller / noemer) / ygem * 100
 
 
-def controleer_regel(regel, data):
-    """Geeft status en berekende waarden terug; fouten worden zichtbaar gemaakt."""
-    naam = regel.get("naam", "Naamloze regel")
-    combinatie = regel.get("combinatie", "EN").upper()
-    voorwaarden = regel.get("voorwaarden", [])
-    if combinatie not in ("EN", "OF") or not voorwaarden:
-        raise ValueError(f"{naam}: combinatie moet EN/OF zijn en voorwaarden mogen niet leeg zijn")
-    resultaten = []
-    for v in voorwaarden:
-        ticker = v["ticker"]
-        if ticker not in data:
-            raise ValueError(f"{naam}: geen data voor {ticker}")
-        waarde = indicator(data[ticker], v["indicator"], v["periode"])
-        grens = float(v["grens"])
-        operator = v["operator"]
-        if operator == ">":
-            voldoet = waarde > grens
-        elif operator == "<":
-            voldoet = waarde < grens
-        elif operator == ">=":
-            voldoet = waarde >= grens
-        elif operator == "<=":
-            voldoet = waarde <= grens
+def momentum(prijzen, periode):
+    """Procentuele verandering over 'periode' koersintervallen."""
+    if len(prijzen) < periode + 1 or periode < 1:
+        raise ValueError("Onvoldoende koersen voor momentum")
+    oud, nieuw = prijzen[-periode - 1], prijzen[-1]
+    if oud <= 0:
+        raise ValueError("Ongeldige beginkoers")
+    return (nieuw / oud - 1) * 100
+
+
+def indicator(prijzen, naam, periode):
+    if naam == "slope":
+        return slope(prijzen, periode)
+    if naam == "momentum":
+        return momentum(prijzen, periode)
+    if naam == "slope_verandering":
+        if len(prijzen) < periode + 2:
+            raise ValueError("Onvoldoende koersen voor slope_verandering")
+        return slope(prijzen, periode) - slope(prijzen[:-1], periode)
+    if naam == "momentum_verandering":
+        if len(prijzen) < periode + 2:
+            raise ValueError("Onvoldoende koersen voor momentum_verandering")
+        return momentum(prijzen, periode) - momentum(prijzen[:-1], periode)
+    raise ValueError(f"Onbekende indicator: {naam}")
+
+
+def vergelijk(uitkomst, operator, grens):
+    if operator == ">":
+        return uitkomst > grens
+    if operator == "<":
+        return uitkomst < grens
+    if operator == ">=":
+        return uitkomst >= grens
+    if operator == "<=":
+        return uitkomst <= grens
+    raise ValueError(f"Onbekende operator: {operator}")
+
+
+def haal_koersen_op(tickers):
+    import yfinance as yf
+    resultaat = {}
+    for ticker in sorted(tickers):
+        try:
+            data = yf.Ticker(ticker).history(period="6mo", interval="1d", auto_adjust=True)
+            if data.empty:
+                print(f"WAARSCHUWING: geen gegevens voor {ticker}")
+                continue
+            waarden = [float(v) for v in data["Close"].dropna().tolist()]
+            waarden = [v for v in waarden if math.isfinite(v) and v > 0]
+            if not waarden:
+                print(f"WAARSCHUWING: geen geldige koersen voor {ticker}")
+                continue
+            resultaat[ticker] = waarden
+            print(f"{ticker}: {len(waarden)} dagkoersen, laatste {waarden[-1]:.2f}")
+        except Exception as fout:
+            print(f"WAARSCHUWING: ophalen {ticker} mislukt: {fout}")
+    return resultaat
+
+
+def controleer(regels, koersen):
+    for regel in regels:
+        print(f"\nREGEL: {regel['naam']} ({regel['logica']})")
+        uitslagen = []
+        onbekend = False
+        for voorwaarde in regel["voorwaarden"]:
+            ticker = voorwaarde["ticker"]
+            try:
+                if ticker not in koersen:
+                    raise ValueError("koersen ontbreken")
+                waarde = indicator(koersen[ticker], voorwaarde["indicator"],
+                                   voorwaarde["periode"])
+                waar = vergelijk(waarde, voorwaarde["operator"], voorwaarde["waarde"])
+                uitslagen.append(waar)
+                print(f"  {ticker} {voorwaarde['indicator']}({voorwaarde['periode']}): "
+                      f"{waarde:+.3f}% {voorwaarde['operator']} "
+                      f"{voorwaarde['waarde']:+.3f}% -> {waar}")
+            except (ValueError, KeyError, TypeError) as fout:
+                onbekend = True
+                print(f"  {ticker}: NIET TE BEOORDELEN ({fout})")
+        if onbekend or not uitslagen:
+            print("UITKOMST: ONBEKEND (geen signaal bij ontbrekende gegevens)")
         else:
-            raise ValueError(f"{naam}: onbekende operator {operator}")
-        resultaten.append({"ticker": ticker, "indicator": v["indicator"], "periode": v["periode"], "waarde": round(waarde, 4), "operator": operator, "grens": grens, "voldoet": voldoet})
-    actief = all(r["voldoet"] for r in resultaten) if combinatie == "EN" else any(r["voldoet"] for r in resultaten)
-    return {"naam": naam, "actief": actief, "combinatie": combinatie, "voorwaarden": resultaten}
-
-
-def controleer_regels(regels, data):
-    return [controleer_regel(regel, data) for regel in regels]
+            actief = all(uitslagen) if regel["logica"] == "EN" else any(uitslagen)
+            print("UITKOMST: SIGNAAL" if actief else "UITKOMST: geen signaal")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--demo", action="store_true", help="Test met fictieve koersgegevens")
-    parser.add_argument("--data", help="JSON-bestand met slotkoersen per ticker")
-    parser.add_argument("--regels", help="JSON-bestand met signaalregels")
+    parser.add_argument("--demo", action="store_true", help="test met fictieve koersen")
     args = parser.parse_args()
     if args.demo:
-        # UITSLUITEND demonstratiegegevens, geen echte beurskoersen.
-        data = {"GC=F": [100, 101, 102, 103, 104, 105], "BTC-USD": [100, 99, 98, 97, 96, 95]}
-        regels = [{"naam": "Goud omhoog EN bitcoin omlaag", "combinatie": "EN", "voorwaarden": [
-            {"ticker": "GC=F", "indicator": "slope", "periode": 2, "operator": ">", "grens": 0.5},
-            {"ticker": "BTC-USD", "indicator": "momentum", "periode": 5, "operator": "<", "grens": -3}
-        ]}]
-    elif args.data and args.regels:
-        data = json.loads(Path(args.data).read_text(encoding="utf-8"))
-        regels = json.loads(Path(args.regels).read_text(encoding="utf-8"))
+        koersen = {
+            "GC=F": [100, 100, 100, 100, 100, 100, 101, 102, 103],
+            "BTC-USD": [100, 100, 100, 100, 100, 99, 97, 96, 95],
+        }
+        print("DEMO: fictieve testkoersen, geen echte marktdata")
     else:
-        parser.error("gebruik --demo of beide --data en --regels")
-    for resultaat in controleer_regels(regels, data):
-        print(f"\n{resultaat['naam']}: {'SIGNAAL' if resultaat['actief'] else 'geen signaal'}")
-        for v in resultaat["voorwaarden"]:
-            print(f"  {v['ticker']} {v['indicator']}({v['periode']}): {v['waarde']:+.3f}% {v['operator']} {v['grens']:+.3f}% -> {v['voldoet']}")
+        tickers = {v["ticker"] for r in REGELS for v in r["voorwaarden"]}
+        print("ECHTE DAGKOERSEN (Yahoo Finance)")
+        koersen = haal_koersen_op(tickers)
+    controleer(REGELS, koersen)
 
 
 if __name__ == "__main__":
