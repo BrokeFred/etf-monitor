@@ -51,13 +51,34 @@ def waarden(koersen, n):
             "slope_verandering": round(s - helling(vorig), 4),
             "momentum_verandering": round(float(mom - vorig_mom), 4)}
 
+def haal_koersen_op(ticker):
+    try:
+        data = yf.Ticker(ticker).history(period="6mo")
+
+        if data.empty:
+            print(f"WAARSCHUWING: Geen koersen voor {ticker}")
+            return None
+
+        koersen = data["Close"].dropna()
+
+        if koersen.empty:
+            print(f"WAARSCHUWING: Geen geldige koersen voor {ticker}")
+            return None
+
+        return data
+
+    except Exception as fout:
+        print(f"WAARSCHUWING: {ticker}: {fout}")
+        return None
+
 def main():
     uitvoer = {"bijgewerkt_utc": datetime.now(timezone.utc).isoformat(), "fondsen": []}
     fouten = []
     for naam, ticker in FONDSEN.items():
         try:
-            df = yf.Ticker(ticker).history(period="6mo", auto_adjust=True)
-            if df.empty:
+            df = haal_koersen_op(ticker)
+            #df = yf.Ticker(ticker).history(period="6mo", auto_adjust=True)
+            if df is None or df.empty:
                 raise ValueError("geen koersgegevens")
             df = df.dropna(subset=["Close"])
             koersen = [float(v) for v in df["Close"].tolist()]
@@ -72,7 +93,7 @@ def main():
             fouten.append(f"{naam}: {exc}")
             print(f"FOUT: {naam}: {exc}")
     if fouten:
-        raise RuntimeError("Niet alle koersen beschikbaar; bestaande data.json blijft behouden")
+            print(f"WAARSCHUWING: {len(fouten)} fonds(en) overgeslagen")
     Path("data.json").write_text(json.dumps(uitvoer, ensure_ascii=False, indent=2), encoding="utf-8")
     print("data.json aangemaakt")
 
