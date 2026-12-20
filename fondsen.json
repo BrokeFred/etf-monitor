@@ -14,5 +14,9 @@
   {
     "naam": "Genome",
     "ticker": "AAKG.DE"
+  },
+  {
+    "naam": "Wolters",
+    "ticker": "WKL.AS"
   }
 ]
