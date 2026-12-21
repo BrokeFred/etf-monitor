@@ -36,15 +36,15 @@
   },
   {
     "id": "regel-1797851837860-1ajte",
-    "name": "Nieuwe regel",
-    "logic": "EN",
+    "name": "test",
+    "logic": "OF",
     "conditions": [
       {
-        "ticker": "GC=F",
-        "indicator": "slope",
+        "ticker": "AAKG.DE",
+        "indicator": "koersverandering_slotkoers",
         "period": 5,
         "operator": ">",
-        "threshold": 1
+        "threshold": 0.01
       }
     ]
   }
