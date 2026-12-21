@@ -16,7 +16,27 @@
     "ticker": "AAKG.DE"
   },
   {
-    "naam": "Wolters",
-    "ticker": "WKL.AS"
+    "naam": "Asia",
+    "ticker": "AASI.PA"
+  },
+  {
+    "naam": "Biotech",
+    "ticker": "SBIO.I"
+  },
+  {
+    "naam": "Commodoties",
+    "ticker": "EXXY.DE"
+  },
+  {
+    "naam": "Tech 100",
+    "ticker": "QQQ"
+  },
+  {
+    "naam": "Cyber",
+    "ticker": "CYBR.I"
+  },
+  {
+    "naam": "Europe",
+    "ticker": "AW1V.DE"
   }
 ]
