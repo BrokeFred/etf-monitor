@@ -31,7 +31,8 @@ jobs:
       - name: Websitebestanden klaarzetten
         run: |
           mkdir public
-          cp index.html data.json github_sync.js signalenbeheer.js regels_github.js regels_sync.js regels.json public/
+              cp index.html data.json github_sync.js signalenbeheer.js regels_github.js regels_sync.js regels.json public/
+      - name: GitHub Pages configureren
         uses: actions/configure-pages@v5
       - name: Website uploaden
         uses: actions/upload-pages-artifact@v4
