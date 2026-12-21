@@ -110,49 +110,59 @@ def haal_intraday_op(ticker):
         return None
 
 def main():
-    uitvoer = {"bijgewerkt_utc": datetime.now(timezone.utc).isoformat(), "fondsen": []}
+    uitvoer = {
+        "bijgewerkt_utc": datetime.now(timezone.utc).isoformat(),
+        "fondsen": []
+    }
     fouten = []
+
     for naam, ticker in FONDSEN.items():
         try:
             df = haal_koersen_op(ticker)
-            #df = yf.Ticker(ticker).history(period="6mo", auto_adjust=True)
+
             if df is None or df.empty:
                 raise ValueError("geen koersgegevens")
+
             df = df.dropna(subset=["Close"])
             koersen = [float(v) for v in df["Close"].tolist()]
+
             if len(koersen) < max(PERIODEN) + 2:
                 raise ValueError("te weinig waarnemingen")
-    intraday = haal_intraday_op(ticker)
 
-    uitvoer["fondsen"].append({
-        "naam": naam,
-        "ticker": ticker,
+            intraday = haal_intraday_op(ticker)
 
-        "datums": [
-            d.strftime("%Y-%m-%d")
-            for d in df.index
-        ],
+            uitvoer["fondsen"].append({
+                "naam": naam,
+                "ticker": ticker,
+                "datums": [
+                    d.strftime("%Y-%m-%d") for d in df.index
+                ],
+                "koersen": [
+                    round(v, 5) for v in koersen
+                ],
+                "indicatoren": {
+                    str(n): waarden(koersen, n)
+                    for n in PERIODEN
+                },
+                "intraday": intraday
+            })
 
-        "koersen": [
-            round(v, 5)
-            for v in koersen
-        ],
-
-        "indicatoren": {
-            str(n): waarden(koersen, n)
-            for n in PERIODEN
-        },
-
-        "intraday": intraday
-    })
             print(f"OK: {naam} ({len(koersen)} koersen)")
+
         except Exception as exc:
             fouten.append(f"{naam}: {exc}")
             print(f"FOUT: {naam}: {exc}")
+
     if fouten:
-            print(f"WAARSCHUWING: {len(fouten)} fonds(en) overgeslagen")
-    Path("data.json").write_text(json.dumps(uitvoer, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"WAARSCHUWING: {len(fouten)} fonds(en) overgeslagen")
+
+    Path("data.json").write_text(
+        json.dumps(uitvoer, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
+
     print("data.json aangemaakt")
+
 
 if __name__ == "__main__":
     main()
