@@ -7,9 +7,9 @@
       {
         "ticker": "QQQ",
         "indicator": "slope_verandering",
-        "period": 2,
+        "period": 5,
         "operator": ">",
-        "threshold": 1
+        "threshold": 0.5
       }
     ]
   }
