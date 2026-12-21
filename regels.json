@@ -24,6 +24,13 @@
         "period": 5,
         "operator": "<",
         "threshold": -0.5
+      },
+      {
+        "ticker": "QQQ",
+        "indicator": "slope_verandering",
+        "period": 5,
+        "operator": "<",
+        "threshold": -0.5
       }
     ]
   },
