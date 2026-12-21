@@ -12,19 +12,5 @@
         "threshold": 2
       }
     ]
-  },
-  {
-    "id": "regel-1797830138613-z33ez",
-    "name": "Nieuwe regel",
-    "logic": "EN",
-    "conditions": [
-      {
-        "ticker": "GC=F",
-        "indicator": "slope",
-        "period": 5,
-        "operator": ">",
-        "threshold": 0
-      }
-    ]
   }
 ]
