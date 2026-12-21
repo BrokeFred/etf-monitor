@@ -28,20 +28,20 @@
   status.setAttribute('aria-live', 'polite');
   panel.append(title, explanation, label, button, status); section.append(panel);
   function getRules() {
-    // Signalenbeheer bewaart regels lokaal. Zoek de sleutel zonder een vaste naam aan te nemen.
-    const matches = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!/regel|signal/i.test(key)) continue;
-      try {
-        const obj = JSON.parse(localStorage.getItem(key));
-        const arr = Array.isArray(obj) ? obj : (Array.isArray(obj?.regels) ? obj.regels : null);
-        if (arr && arr.every(x => x && typeof x === 'object' && !Array.isArray(x)))
-          matches.push({key, arr});
-      } catch (_) { /* niet ons JSON-formaat */ }
+    const key = 'market-monitor-regels-v1';
+    const opgeslagen = localStorage.getItem(key);
+
+    if (opgeslagen === null) {
+        throw new Error('Geen lokaal opgeslagen signaalregels gevonden.');
     }
-    if (matches.length !== 1) throw new Error(`Kon de opgeslagen signaalregels niet eenduidig vinden (${matches.length} kandidaten). Download voorlopig regels.json via Signalenbeheer.`);
-    return matches[0].arr;
+
+    const regels = JSON.parse(opgeslagen);
+
+    if (!Array.isArray(regels)) {
+        throw new Error('Ongeldig formaat van signaalregels.');
+    }
+
+    return regels;
   }
   function base64Utf8(str) {
     const bytes = new TextEncoder().encode(str);
