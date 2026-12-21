@@ -8,7 +8,8 @@
     slope: 'Slope (% per waarneming)',
     momentum: 'Momentum (%)',
     slope_verandering: 'Slope-verandering (procentpunt)',
-    momentum_verandering: 'Momentumverandering (procentpunt)'
+    momentum_verandering: 'Momentumverandering (procentpunt)',
+    koersverandering_slotkoers: 'Koersverandering sinds slotkoers (%)'
   };
   const $ = id => document.getElementById(id);
   const nav = document.querySelector('nav.tabs');
@@ -103,16 +104,64 @@
   }
   function evaluate(rule) {
     const rows = rule.conditions.map(c => {
-      const f = prices?.fondsen?.find(x => x.ticker === c.ticker);
-      const v = f?.indicatoren?.[String(c.period)]?.[c.indicator];
-      if (typeof v !== 'number' || !Number.isFinite(v)) return {known:false};
-      const ok = c.operator === '>' ? v > c.threshold : c.operator === '<' ? v < c.threshold : c.operator === '>=' ? v >= c.threshold : v <= c.threshold;
-      return {known:true,ok,value:v};
+        const f = prices?.fondsen?.find(x => x.ticker === c.ticker);
+
+        let v;
+
+        if (c.indicator === 'koersverandering_slotkoers') {
+            // Gebruik de laatste intraday-koers en de vorige dagkoers
+            const intraday = f?.intraday;
+            const dagkoersen = f?.koersen;
+            const datums = f?.datums;
+
+            if (intraday && Array.isArray(dagkoersen) &&
+                Array.isArray(datums) && dagkoersen.length === datums.length) {
+
+                const laatsteDatum = intraday.tijd.slice(0, 10);
+                let vorigeSlotkoers = null;
+
+                for (let i = datums.length - 1; i >= 0; i--) {
+                    if (datums[i] < laatsteDatum) {
+                        vorigeSlotkoers = dagkoersen[i];
+                        break;
+                    }
+                }
+
+                if (vorigeSlotkoers > 0) {
+                    v = (intraday.koers / vorigeSlotkoers - 1) * 100;
+                }
+            }
+        } else {
+            // Bestaande indicatoren
+            v = f?.indicatoren?.[String(c.period)]?.[c.indicator];
+        }
+
+        if (typeof v !== 'number' || !Number.isFinite(v)) {
+            return {known: false};
+        }
+
+        const ok =
+            c.operator === '>'  ? v > c.threshold :
+            c.operator === '<'  ? v < c.threshold :
+            c.operator === '>=' ? v >= c.threshold :
+                                 v <= c.threshold;
+
+        return {known: true, ok, value: v};
     });
-    // Driewaardige logica: ontbrekende data mag nooit ten onrechte een signaal opleveren.
-    const yes = rule.logic === 'EN' ? rows.every(r=>r.known && r.ok) : rows.some(r=>r.known && r.ok);
-    const no = rule.logic === 'EN' ? rows.some(r=>r.known && !r.ok) : rows.every(r=>r.known && !r.ok);
-    return {state: yes?'SIGNAAL':no?'Geen signaal':'Onbekend', rows};
+
+    // Driewaardige logica
+    const yes = rule.logic === 'EN'
+        ? rows.every(r => r.known && r.ok)
+        : rows.some(r => r.known && r.ok);
+
+    const no = rule.logic === 'EN'
+        ? rows.some(r => r.known && !r.ok)
+        : rows.every(r => r.known && !r.ok);
+
+    return {
+        state: yes ? 'SIGNAAL' : no ? 'Geen signaal' : 'Onbekend',
+        rows
+    };
   }
   function render() {
     readFunds(); const box=$('sb-rules'); box.replaceChildren();
