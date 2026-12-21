@@ -73,6 +73,88 @@ async function loadData() {
 }window.addEventListener('resize',()=>{if(!$('dashboard').classList.contains('hidden'))updateDashboard()});render();loadData();
 })();
 </script>
+<script>
+(function () {
+    const blok = document.createElement("div");
+    blok.className = "card";
+    blok.innerHTML = `
+        <h2>Actuele koers (15 minuten)</h2>
+        <div id="liveKoers">Laden...</div>
+        <p id="liveTijd" class="muted"></p>
+    `;
+
+    const status = document.getElementById("dataStatus");
+    status.parentElement.after(blok);
+
+    async function toonIntraday() {
+        const ticker = document.getElementById("instrument").value;
+
+        try {
+            const response = await fetch("data.json", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) throw new Error("Geen gegevens");
+
+            const data = await response.json();
+            const fonds = data.fondsen.find(f => f.ticker === ticker);
+
+            if (!fonds || !fonds.intraday) {
+                document.getElementById("liveKoers").textContent =
+                    "Geen intraday-koers beschikbaar";
+                document.getElementById("liveTijd").textContent = "";
+                return;
+            }
+
+            const intraday = fonds.intraday;
+            const koers = intraday.koers;
+
+            let verandering = "";
+
+            const datums = intraday.datums || [];
+            const koersen = intraday.koersen || [];
+
+            if (datums.length === koersen.length && datums.length > 1) {
+                const laatsteDag = datums.at(-1).slice(0, 10);
+
+                let vorigeIndex = -1;
+
+                for (let i = datums.length - 2; i >= 0; i--) {
+                    if (datums[i].slice(0, 10) !== laatsteDag) {
+                        vorigeIndex = i;
+                        break;
+                    }
+                }
+
+                if (vorigeIndex >= 0 && koersen[vorigeIndex] > 0) {
+                    const procent =
+                        (koers / koersen[vorigeIndex] - 1) * 100;
+
+                    verandering =
+                        " | Sinds vorige sessie: " +
+                        procent.toFixed(2) + "%";
+                }
+            }
+
+            document.getElementById("liveKoers").textContent =
+                koers.toLocaleString("nl-NL") + verandering;
+
+            document.getElementById("liveTijd").textContent =
+                "Laatste koerswaarneming: " +
+                new Date(intraday.tijd).toLocaleString("nl-NL");
+
+        } catch (fout) {
+            document.getElementById("liveKoers").textContent =
+                "Intraday-gegevens niet beschikbaar";
+        }
+    }
+
+    document.getElementById("instrument")
+        .addEventListener("change", toonIntraday);
+
+    toonIntraday();
+})();
+</script>
 <script src="github_sync.js"></script>
 <script src="signalenbeheer.js"></script>
 <script src="regels_github.js"></script>
