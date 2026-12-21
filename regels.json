@@ -1,22 +1,29 @@
 [
   {
-    "id": "regel-1797680516526-49u47",
-    "name": "goud plus, bits omlaag",
+    "id": "regel-1797830041178-tj7s6",
+    "name": "Qqq groeit of daalt",
+    "logic": "OF",
+    "conditions": [
+      {
+        "ticker": "QQQ",
+        "indicator": "slope_verandering",
+        "period": 2,
+        "operator": ">",
+        "threshold": 2
+      }
+    ]
+  },
+  {
+    "id": "regel-1797830138613-z33ez",
+    "name": "Nieuwe regel",
     "logic": "EN",
     "conditions": [
       {
-        "ticker": "AAKG.DE",
+        "ticker": "GC=F",
         "indicator": "slope",
-        "period": 2,
+        "period": 5,
         "operator": ">",
-        "threshold": 0.3
-      },
-      {
-        "ticker": "BTC-USD",
-        "indicator": "momentum",
-        "period": 10,
-        "operator": "<",
-        "threshold": -4
+        "threshold": 0
       }
     ]
   }
