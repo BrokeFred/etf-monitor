@@ -48,6 +48,69 @@ def indicator_waarde(koersen, indicator, periode):
         raise ValueError(f'Onbekende indicator: {indicator}')
     return functies[indicator]()
 
+def koersverandering_slotkoers(ticker):
+    """
+    Procentuele verandering tussen de laatste beschikbare
+    intraday-koers en de slotkoers van de vorige sessie.
+    """
+
+    try:
+        fonds = yf.Ticker(ticker)
+
+        dagdata = fonds.history(
+            period="10d",
+            interval="1d",
+            auto_adjust=False
+        )
+
+        intraday = fonds.history(
+            period="5d",
+            interval="15m",
+            auto_adjust=False,
+            prepost=False
+        )
+
+        if dagdata.empty or intraday.empty:
+            return None
+
+        dagdata = dagdata.dropna(subset=["Close"])
+        intraday = intraday.dropna(subset=["Close"])
+
+        if dagdata.empty or intraday.empty:
+            return None
+
+        actuele_koers = float(intraday["Close"].iloc[-1])
+        actuele_datum = intraday.index[-1].date()
+
+        vorige_dagen = dagdata[
+            dagdata.index.date < actuele_datum
+        ]
+
+        if vorige_dagen.empty:
+            return None
+
+        vorige_slotkoers = float(
+            vorige_dagen["Close"].iloc[-1]
+        )
+
+        if vorige_slotkoers <= 0:
+            return None
+
+        verandering = (
+            actuele_koers / vorige_slotkoers - 1
+        ) * 100
+
+        print(
+            f"{ticker}: laatste koers {actuele_koers:.2f}, "
+            f"vorige slotkoers {vorige_slotkoers:.2f}, "
+            f"verandering {verandering:+.2f}%"
+        )
+
+        return verandering
+
+    except Exception as fout:
+        print(f"Intraday-fout {ticker}: {fout}")
+        return None
 
 def evalueer(voorwaarde, cache):
     ticker = str(voorwaarde['ticker']).strip()
