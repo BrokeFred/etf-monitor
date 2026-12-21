@@ -70,6 +70,44 @@ def haal_koersen_op(ticker):
     except Exception as fout:
         print(f"WAARSCHUWING: {ticker}: {fout}")
         return None
+def haal_intraday_op(ticker):
+    """Haal de laatste beschikbare 15-minutenkoersen op."""
+
+    try:
+        df = yf.Ticker(ticker).history(
+            period="5d",
+            interval="15m",
+            auto_adjust=False,
+            prepost=False
+        )
+
+        if df.empty:
+            print(f"Geen intraday-koersen voor {ticker}")
+            return None
+
+        df = df.dropna(subset=["Close"])
+
+        if df.empty:
+            return None
+
+        laatste = df.iloc[-1]
+
+        return {
+            "koers": round(float(laatste["Close"]), 5),
+            "tijd": df.index[-1].isoformat(),
+            "interval": "15m",
+            "datums": [
+                d.isoformat() for d in df.index
+            ],
+            "koersen": [
+                round(float(v), 5)
+                for v in df["Close"]
+            ]
+        }
+
+    except Exception as fout:
+        print(f"Intraday-fout {ticker}: {fout}")
+        return None
 
 def main():
     uitvoer = {"bijgewerkt_utc": datetime.now(timezone.utc).isoformat(), "fondsen": []}
@@ -84,10 +122,29 @@ def main():
             koersen = [float(v) for v in df["Close"].tolist()]
             if len(koersen) < max(PERIODEN) + 2:
                 raise ValueError("te weinig waarnemingen")
-            uitvoer["fondsen"].append({"naam": naam, "ticker": ticker,
-                "datums": [d.strftime("%Y-%m-%d") for d in df.index],
-                "koersen": [round(v, 5) for v in koersen],
-                "indicatoren": {str(n): waarden(koersen, n) for n in PERIODEN}})
+    intraday = haal_intraday_op(ticker)
+
+    uitvoer["fondsen"].append({
+        "naam": naam,
+        "ticker": ticker,
+
+        "datums": [
+            d.strftime("%Y-%m-%d")
+            for d in df.index
+        ],
+
+        "koersen": [
+            round(v, 5)
+            for v in koersen
+        ],
+
+        "indicatoren": {
+            str(n): waarden(koersen, n)
+            for n in PERIODEN
+        },
+
+        "intraday": intraday
+    })
             print(f"OK: {naam} ({len(koersen)} koersen)")
         except Exception as exc:
             fouten.append(f"{naam}: {exc}")
