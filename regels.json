@@ -27,7 +27,7 @@
       },
       {
         "ticker": "AAKG.DE",
-        "indicator": "momentum",
+        "indicator": "koersverandering_slotkoers",
         "period": 5,
         "operator": "<",
         "threshold": -0.5
