@@ -29,7 +29,10 @@
   async function synchronize() {
     let remote;
     try {
-      const response = await fetch(url, {cache:'no-store'});
+      const verseUrl = new URL(url, window.location.href);
+      verseUrl.searchParams.set('_t', Date.now());
+
+      const response = await fetch(verseUrl.toString(), {cache:'no-store'});
       if (!response.ok) throw new Error('HTTP ' + response.status);
       remote = parse(await response.text());
     } catch (err) {
