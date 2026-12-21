@@ -153,6 +153,8 @@ async function loadData() {
         .addEventListener("change", toonIntraday);
 
     toonIntraday();
+    setInterval(toonIntraday, 15 * 60 * 1000);
+
 })();
 </script>
 <script src="github_sync.js"></script>
