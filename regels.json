@@ -10,6 +10,20 @@
         "period": 5,
         "operator": ">",
         "threshold": 0.5
+      },
+      {
+        "ticker": "QQQ",
+        "indicator": "koersverandering_slotkoers",
+        "period": 5,
+        "operator": ">",
+        "threshold": 0.5
+      },
+      {
+        "ticker": "QQQ",
+        "indicator": "koersverandering_slotkoers",
+        "period": 5,
+        "operator": "<",
+        "threshold": -0.5
       }
     ]
   },
