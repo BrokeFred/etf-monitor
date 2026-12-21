@@ -20,10 +20,6 @@
     "ticker": "AASI.PA"
   },
   {
-    "naam": "Biotech",
-    "ticker": "SBIO.I"
-  },
-  {
     "naam": "Commodoties",
     "ticker": "EXXY.DE"
   },
@@ -32,11 +28,11 @@
     "ticker": "QQQ"
   },
   {
-    "naam": "Cyber",
-    "ticker": "CYBR.I"
-  },
-  {
     "naam": "Europe",
     "ticker": "AW1V.DE"
+  },
+  {
+    "naam": "CSG",
+    "ticker": "CSG.AS"
   }
 ]
