@@ -9,7 +9,7 @@
         "indicator": "slope_verandering",
         "period": 2,
         "operator": ">",
-        "threshold": 2
+        "threshold": 1
       }
     ]
   }
