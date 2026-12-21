@@ -12,5 +12,19 @@
         "threshold": 0.5
       }
     ]
+  },
+  {
+    "id": "regel-1797851028236-b8etz",
+    "name": "genome +- vandaag",
+    "logic": "OF",
+    "conditions": [
+      {
+        "ticker": "AAKG.DE",
+        "indicator": "koersverandering_slotkoers",
+        "period": 5,
+        "operator": ">",
+        "threshold": 0.5
+      }
+    ]
   }
 ]
