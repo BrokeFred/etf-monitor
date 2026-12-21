@@ -113,30 +113,75 @@ def koersverandering_slotkoers(ticker):
         return None
 
 def evalueer(voorwaarde, cache):
+
     ticker = str(voorwaarde['ticker']).strip()
-    if ticker not in cache:
-        try:
-            df = yf.Ticker(ticker).history(period='1y', auto_adjust=True)
-            reeks = df['Close'].dropna().to_numpy(dtype=float)
-            cache[ticker] = reeks if len(reeks) else None
-        except Exception as exc:
-            print(f'Geen koersen voor {ticker}: {exc}')
-            cache[ticker] = None
-    reeks = cache[ticker]
-    if reeks is None:
-        return None, f'{ticker}: geen koersgegevens'
-    waarde = indicator_waarde(reeks, voorwaarde['indicator'], voorwaarde['period'])
+    indicator = voorwaarde['indicator']
+    periode = voorwaarde.get('period', 2)
+
+    # Nieuwe indicator: koersverandering sinds slotkoers
+    if indicator == 'koersverandering_slotkoers':
+
+        sleutel = ('intraday', ticker)
+
+        if sleutel not in cache:
+            cache[sleutel] = koersverandering_slotkoers(ticker)
+
+        waarde = cache[sleutel]
+
+    else:
+        # Bestaande indicatoren blijven ongewijzigd
+        if ticker not in cache:
+            try:
+                df = yf.Ticker(ticker).history(
+                    period='1y',
+                    auto_adjust=True
+                )
+
+                reeks = df['Close'].dropna().to_numpy(
+                    dtype=float
+                )
+
+                cache[ticker] = reeks if len(reeks) else None
+
+            except Exception as exc:
+                print(f'Geen koersen voor {ticker}: {exc}')
+                cache[ticker] = None
+
+        reeks = cache[ticker]
+
+        if reeks is None:
+            return None, f'{ticker}: geen koersgegevens'
+
+        waarde = indicator_waarde(
+            reeks,
+            indicator,
+            periode
+        )
+
     if waarde is None:
-        return None, f'{ticker}: onvoldoende gegevens'
+        return None, f'{ticker}: onvoldoende koersgegevens'
+
     op = html.unescape(str(voorwaarde['operator']))
     grens = float(voorwaarde['threshold'])
+
     if not math.isfinite(grens):
         raise ValueError('Ongeldige grenswaarde')
-    vergelijkingen = {'>': waarde > grens, '<': waarde < grens,
-                     '>=': waarde >= grens, '<=': waarde <= grens}
+
+    vergelijkingen = {
+        '>': waarde > grens,
+        '<': waarde < grens,
+        '>=': waarde >= grens,
+        '<=': waarde <= grens
+    }
+
     if op not in vergelijkingen:
         raise ValueError(f'Onbekende operator: {op}')
-    regel = f'{ticker} {voorwaarde["indicator"]}({voorwaarde["period"]}): {waarde:+.3f} {op} {grens:+.3f}'
+
+    regel = (
+        f'{ticker} {indicator}({periode}): '
+        f'{waarde:+.3f}% {op} {grens:+.3f}%'
+    )
+
     return vergelijkingen[op], regel
 
 
