@@ -233,7 +233,7 @@ def main():
             if sleutel in vorige:
                 nieuwe[sleutel] = vorige[sleutel]
             continue
-        if actief is True and not eerste_keer and vorige.get(sleutel) is False:
+        if actief is True and not eerste_keer and vorige.get(sleutel, False) is False:
             bericht = 'MARKET MONITOR - NIEUW SIGNAAL\n' + naam + '\n' + '\n'.join(details)
             stuur_telegram(bericht)
             print('Telegram verzonden.')
