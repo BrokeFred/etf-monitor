@@ -5,6 +5,7 @@ import urllib.error
 
 
 def stuur_telegram(bericht):
+
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
 
@@ -26,22 +27,39 @@ def stuur_telegram(bericht):
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=20
+        ) as response:
             resultaat = json.load(response)
 
         if not resultaat.get("ok"):
-            raise RuntimeError("Telegram heeft het bericht geweigerd")
+            print("Telegram heeft het bericht geweigerd")
+            return False
 
-        print("Telegram-bericht succesvol verzonden!")
+        print("Telegram-bericht bevestigd")
+        return True
+
+    except TimeoutError:
+        print(
+            "WAARSCHUWING: Telegram-timeout. "
+            "Het bericht kan wel zijn ontvangen."
+        )
+        return False
 
     except urllib.error.HTTPError as fout:
-        print(f"Telegram-fout: HTTP {fout.code}")
-        raise RuntimeError("Verzenden mislukt") from None
+        print(f"Telegram HTTP-fout: {fout.code}")
+        return False
+
+    except urllib.error.URLError as fout:
+        print(f"Telegram verbindingsfout: {fout.reason}")
+        return False
 
 
 if __name__ == "__main__":
-    stuur_telegram(
-        "Market Monitor\n\n"
-        "De Telegram-verbinding werkt!\n"
-        "Je kunt nu marktsignalen ontvangen."
+    succes = stuur_telegram(
+        "Market Monitor\n\nTelegram-testbericht."
     )
+
+    if not succes:
+        print("Verzending niet bevestigd.")
