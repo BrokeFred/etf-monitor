@@ -24,6 +24,13 @@
         "period": 5,
         "operator": ">",
         "threshold": 0.5
+      },
+      {
+        "ticker": "AAKG.DE",
+        "indicator": "momentum",
+        "period": 5,
+        "operator": "<",
+        "threshold": -0.5
       }
     ]
   }
