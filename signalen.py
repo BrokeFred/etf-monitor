@@ -234,9 +234,28 @@ def main():
                 nieuwe[sleutel] = vorige[sleutel]
             continue
         if actief is True and not eerste_keer and vorige.get(sleutel, False) is False:
-            bericht = 'MARKET MONITOR - NIEUW SIGNAAL\n' + naam + '\n' + '\n'.join(details)
-            stuur_telegram(bericht)
-            print('Telegram verzonden.')
+            bericht = (
+                'MARKET MONITOR - NIEUW SIGNAAL\n'
+                + naam + '\n'
+                + '\n'.join(details)
+            )
+
+            try:
+                verzonden = stuur_telegram(bericht)
+
+                if verzonden:
+                    print('Telegram-verzending bevestigd.')
+                else:
+                    print(
+                        'WAARSCHUWING: Telegram-verzending '
+                        'niet bevestigd.'
+                    )
+
+            except Exception as fout:
+                print(
+                    f'WAARSCHUWING: Telegram-fout: {fout}'
+                )
+
         nieuwe[sleutel] = actief
     STATUS.write_text(json.dumps(nieuwe, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     print('\nStatus opgeslagen.')
