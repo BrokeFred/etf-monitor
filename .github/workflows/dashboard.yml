@@ -30,6 +30,7 @@ jobs:
         run: python dashboard_data.py
       - name: Websitebestanden klaarzetten
         run: |
+          python -c "import json; print('AANTAL REGELS IN BUILD:', len(json.load(open('regels.json'))))"
           mkdir public
               cp index.html data.json github_sync.js signalenbeheer.js regels_github.js regels_sync.js regels.json public/
       - name: GitHub Pages configureren
