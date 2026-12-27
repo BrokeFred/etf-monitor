@@ -34,5 +34,13 @@
   {
     "naam": "CSG",
     "ticker": "CSG.AS"
+  },
+  {
+    "naam": "Quantum",
+    "ticker": "WQTM"
+  },
+  {
+    "naam": "Drones en stuff",
+    "ticker": "JEDI"
   }
 ]
